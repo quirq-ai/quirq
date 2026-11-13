@@ -9,6 +9,7 @@ Keeps quirq organized and in sync
 
 ## Recent activity in quirq
 
+- chat: euler replies in tanker-mooring-simulator (1f108ba)
 - chat: euler replies in quirq-ai-wiki (8a6a931)
 - chat: euler replies in hello-world (0d9b233)
 - chat: euler replies in quirq-ai-wiki, hello-world (f419551)
@@ -18,4 +19,3 @@ Keeps quirq organized and in sync
 - Add tanker mooring simulator wiki from worker task (23c2e71)
 - Open sub-channel tanker-mooring-simulator/wiki and start worker (89c0b86)
 - tanker-mooring-simulator: record live artifact link (e338859)
-- Add tanker mooring simulator from worker build (c96f665)

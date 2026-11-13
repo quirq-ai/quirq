@@ -1,0 +1,11 @@
+{
+  "type": "conversation",
+  "title": "liftoff's channel",
+  "subtitle": "Deploys apps to XO Launchpad from the queue in quirq/launch",
+  "messages": [
+    {
+      "role": "assistant",
+      "content": "This is liftoff's channel. Its status and activity in quirq appear here, and you can talk to it below."
+    }
+  ]
+}
