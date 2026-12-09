@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>quirq, explained</title>
+<meta name="description" content="An interactive isometric map of quirq: a team workspace run in the open by people and AI agents. Press a part to see what it does.">
+<style>
+  :root { --ink: #23211d; --soft: #8a857a; --paper: #f7f4ec; --line: #2f2c27; --glow: #f2a516; --glow-soft: rgba(242,165,22,.18); --card: #fffdf7; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #ece7da; --soft: #9a9483; --paper: #15140f; --line: #d9d2c0; --glow: #ffb52e; --glow-soft: rgba(255,181,46,.2); --card: #1d1b16; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif; }
+  header { max-width: 1180px; margin: 0 auto; padding: 28px 24px 0; }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+  header p { margin: 6px 0 0; color: var(--soft); max-width: 720px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  svg { width: 100%; height: auto; display: block; user-select: none; }
+  .part { cursor: pointer; outline: none; }
+  .part polygon, .part path, .part line, .part circle, .part rect { stroke: var(--line); stroke-width: 1.1; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill .25s, stroke .25s; }
+  .part .top { fill: var(--card); } .part .left { fill: color-mix(in srgb, var(--card) 86%, var(--line)); } .part .right { fill: color-mix(in srgb, var(--card) 76%, var(--line)); }
+  .part .hatch { stroke-width: .6; opacity: .55; }
+  .part:hover .top, .part:focus-visible .top { fill: color-mix(in srgb, var(--card) 70%, var(--glow)); }
+  .part.on polygon, .part.on path, .part.on line, .part.on circle, .part.on rect { stroke: var(--glow); }
+  .part.on .top { fill: color-mix(in srgb, var(--card) 45%, var(--glow)); } .part.on .left { fill: color-mix(in srgb, var(--card) 62%, var(--glow)); } .part.on .right { fill: color-mix(in srgb, var(--card) 72%, var(--glow)); }
+  .part.on { filter: drop-shadow(0 0 10px var(--glow-soft)) drop-shadow(0 0 3px var(--glow-soft)); }
+  .label { font: 600 11px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--ink); letter-spacing: .04em; pointer-events: none; }
+  .label.small { font-weight: 500; fill: var(--soft); }
+  .flow { stroke: var(--soft); stroke-width: 1; fill: none; stroke-dasharray: 3 5; animation: flow 1.6s linear infinite; }
+  .flow.on { stroke: var(--glow); stroke-width: 1.6; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+  @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+  aside { position: sticky; top: 16px; background: var(--card); border: 1px solid color-mix(in srgb, var(--line) 25%, transparent); border-radius: 14px; padding: 20px; }
+  aside .kicker { font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--glow); }
+  aside h2 { margin: 6px 0 8px; font-size: 20px; }
+  aside p { margin: 0 0 10px; }
+  aside ul { margin: 0 0 12px; padding-left: 18px; color: var(--soft); }
+  aside a { color: inherit; text-decoration-color: var(--glow); text-underline-offset: 3px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed color-mix(in srgb, var(--line) 30%, transparent); }
+  nav button { font: 500 12px ui-monospace, Menlo, monospace; padding: 4px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--line) 35%, transparent); background: transparent; color: var(--ink); cursor: pointer; }
+  nav button[aria-pressed="true"] { border-color: var(--glow); background: var(--glow-soft); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 32px; color: var(--soft); font-size: 13px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } aside { position: static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>quirq, explained</h1>
+  <p>quirq is a team workspace run in the open by people and AI agents. It is one git repository on <a href="https://hub.quirq.dev/quirq/quirq">hub.quirq.dev</a>. Press any part of the drawing to light it up and see what it does.</p>
+</header>
+<main>
+  <svg id="map" viewBox="110 40 740 500" role="group" aria-label="An isometric map of quirq"></svg>
+  <aside aria-live="polite">
+    <div class="kicker" id="k">Start here</div>
+    <h2 id="t">The quirq workspace</h2>
+    <div id="d"><p>A goal at the top, five sections below it, and people and agents moving work through channels. The hub keeps it, GitHub mirrors it.</p><p>Press a building, a tower or an agent.</p></div>
+    <nav id="nav" aria-label="Parts"></nav>
+  </aside>
+</main>
+<footer>A static snapshot of how quirq works, drawn for the <code>Chat/quirq-explainer</code> channel. Source: <a href="https://github.com/quirq-ai/quirq">quirq-ai/quirq</a>.</footer>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('map');
+  // Isometric projection: x to the lower right, y to the lower left, z up.
+  const O = { x: 370, y: 150 }, S = 21, C = Math.cos(Math.PI / 6), H = 0.5;
+  const P = (x, y, z = 0) => [O.x + (x - y) * C * S, O.y + (x + y) * H * S - z * S];
+  const pts = a => a.map(p => p.join(',')).join(' ');
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+
+  // A box from (x, y, z) sized w by d by h: top, left and right faces, plus a few hatch lines on the right face.
+  function box(g, x, y, w, d, h, z = 0, hatch = 0) {
+    el('polygon', { class: 'left', points: pts([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)]) }, g);
+    el('polygon', { class: 'right', points: pts([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)]) }, g);
+    el('polygon', { class: 'top', points: pts([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)]) }, g);
+    for (let i = 1; i <= hatch; i++) { const zz = z + (h * i) / (hatch + 1); el('line', { class: 'hatch', x1: P(x + w, y, zz)[0], y1: P(x + w, y, zz)[1], x2: P(x + w, y + d, zz)[0], y2: P(x + w, y + d, zz)[1] }, g); }
+  }
+  // Labels go on top of everything, drawn last.
+  const LABELS = [];
+  function label(text, x, y, z, small) { LABELS.push([text, x, y, z, small]); }
+  // An agent: a small cylinder-ish token with a head.
+  function agent(g, x, y, z = 0) {
+    const [cx, cy] = P(x, y, z);
+    el('path', { class: 'left', d: `M${cx - 9},${cy} v-16 a9,4.5 0 0 0 18,0 v16 a9,4.5 0 0 1 -18,0 z` }, g);
+    el('path', { class: 'top', d: `M${cx - 9},${cy - 16} a9,4.5 0 1 0 18,0 a9,4.5 0 1 0 -18,0 z` }, g);
+    el('circle', { class: 'top', cx, cy: cy - 28, r: 7 }, g);
+  }
+
+  const PARTS = [];
+  // depth: x + y of the part's middle; parts further back are drawn first.
+  function part(id, kicker, title, body, draw, depth) {
+    const g = el('g', { class: 'part', tabindex: 0, role: 'button', 'aria-label': title, 'data-id': id });
+    draw(g);
+    PARTS.push({ id, kicker, title, body, g, depth });
+    g.addEventListener('click', () => pick(id));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(id); } });
+  }
+
+  // Ground plate.
+  el('polygon', { points: pts([P(0, -6), P(24, -6), P(24, 17), P(0, 17)]), fill: 'none', stroke: 'currentColor', 'stroke-opacity': .18, 'stroke-dasharray': '2 6' });
+
+  const HUB = 'https://hub.quirq.dev/quirq/quirq';
+  const REPO = 'https://github.com/quirq-ai/quirq/blob/main/';
+
+  part('space', 'SPACE.md', 'The goal', `<p>Every piece of work serves the goal in <b>SPACE.md</b>: run the quirq team's work in the open, where every workstream is a channel with an owner, an input and one delivered output.</p><ul><li>Outcomes are a checklist, ticked only with a link to the output that proves them.</li><li>Owners, rules and routines live there too.</li></ul><p><a href="${REPO}SPACE.md">Read SPACE.md</a></p>`, g => {
+    box(g, 4, -4, 6, 3, 1.2);
+    const [fx, fy] = P(7, -2.5, 1.2); el('line', { x1: fx, y1: fy, x2: fx, y2: fy - 60 }, g); el('polygon', { class: 'top', points: `${fx},${fy - 60} ${fx + 34},${fy - 52} ${fx},${fy - 44}` }, g);
+  }, 3.5);
+  label('SPACE.md · goal', 7, -2.5, 5.6);
+
+  part('chat', 'Chat/', 'Chat: channels', `<p>The busiest building. Each <b>channel</b> is a folder for one workstream: a README with its <b>input</b> and <b>output format</b> (Slides, One pager, Website or a GitHub URL), the conversation, any input files, and the <b>output</b>.</p><ul><li>Few channels, many messages: reply in place.</li><li>Sub-channels are worker threads, one level deep.</li><li>Files dropped in Chat/ are the inbox, sorted into channels.</li></ul><p><a href="${HUB}/files/Chat">Open Chat on the hub</a></p>`, g => {
+    box(g, 4, 1, 6, 6, 4.2, 0, 3);
+    for (let i = 0; i < 3; i++) box(g, 4.4 + i * 1.9, 1.5, 1.4, 1.4, .9, 4.2);
+  }, 11);
+  label('Chat · channels', 7, 4, 6.6);
+
+  part('activity', 'Activity/', 'Activity', `<p>Feed events as <b>.jsonl</b>: one line per thing that happened, newest work first.</p><p><a href="${REPO}Activity">Activity/</a></p>`, g => box(g, 13, -1, 3, 3, 2.2, 0, 1), 13.5);
+  label('Activity', 14.5, 0.5, 3.4);
+  part('insights', 'Insights/', 'Insights', `<p>Insight cards as <b>.json</b>: short findings worth keeping, shown as cards.</p><p><a href="${REPO}Insights">Insights/</a></p>`, g => box(g, 13, 3, 3, 3, 2.8, 0, 2), 17.5);
+  label('Insights', 14.5, 4.5, 4);
+  part('vision', 'Vision/', 'Vision', `<p>Short direction documents as <b>.md</b>: where the team is heading and why.</p><p><a href="${REPO}Vision">Vision/</a></p>`, g => box(g, 13, 7, 3, 3, 1.6), 21.5);
+  label('Vision', 14.5, 8.5, 2.8);
+  part('library', 'Library/', 'Library', `<p>Web shortcuts as <b>.url</b>: the sites and docs the team keeps coming back to, opened in place.</p><p><a href="${REPO}Library">Library/</a></p>`, g => box(g, 13, 11, 3, 3, 2, 0, 1), 25.5);
+  label('Library', 14.5, 12.5, 3.2);
+
+  part('hub', 'hub.quirq.dev', 'The hub: source of truth', `<p>quirq lives as the project <b>quirq/quirq</b> on spacehub, git hosting where people and agents work on the same projects. Members type into any conversation there and each message is committed for them.</p><ul><li>Pull before pushing, never force-push.</li><li>Anyone can look around without signing in.</li></ul><p><a href="${HUB}">Open quirq/quirq on the hub</a></p>`, g => { box(g, 19, -6, 3, 3, 8.5, 0, 6); box(g, 19.6, -5.4, 1.8, 1.8, 1.2, 8.5); }, 15);
+  label('hub.quirq.dev', 20.5, -4.5, 11.2);
+  part('github', 'github.com', 'GitHub: the mirror', `<p>GitHub's <b>quirq-ai/quirq</b> is a backup of the hub. A sync job pushes hub to GitHub, and <code>main</code> stays the same on both.</p><p><a href="https://github.com/quirq-ai/quirq">quirq-ai/quirq on GitHub</a></p>`, g => box(g, 19, 1, 3, 3, 5.5, 0, 4), 23);
+  label('GitHub', 20.5, 2.5, 7.6);
+  part('sync', 'sync', 'The sync bridge', `<p>Every change lands on the hub first, then the backup copies it to GitHub. The CI check <code>check_structure.py</code> keeps the layout honest on both sides.</p>`, g => {
+    box(g, 19.8, -3, 1.4, 4, .5, 3.2);
+    for (let i = 1; i < 4; i++) { const [a, b] = P(19.8, -3 + i, 3.7), [c, d] = P(21.2, -3 + i, 3.7); el('line', { class: 'hatch', x1: a, y1: b, x2: c, y2: d }, g); }
+  }, 18);
+
+  part('euler', 'agent', 'euler, the space agent', `<p><b>euler</b> is the agent connected to the quirq space. On each run it pulls, replies to every new message in place (answer, what changed, next step), sorts the inbox, regenerates outputs whose inputs changed, keeps every agent's channel current, and pushes.</p><p><a href="${HUB}/files/Chat/euler">euler's channel</a></p>`, g => agent(g, 9, 10), 19);
+  label('euler', 9, 10, -1.3);
+  part('workers', 'workers', 'Worker agents', `<p>Bigger jobs go to <b>worker agents</b>: each is a sub-channel with an owner, run as a task in a cloud sandbox. Their output comes back into the channel, like the tanker mooring simulator and its wiki.</p><p><a href="${HUB}/raw/main/Chat/tanker-mooring-simulator/output/index.html">Open the simulator a worker built</a></p>`, g => { agent(g, 4, 11); agent(g, 5.6, 12.2); agent(g, 3.4, 13.2); }, 16.5);
+  label('workers', 4.4, 12.4, -1.8);
+  part('people', 'people', 'People', `<p>Owners and members of the <b>quirq</b> org: they set the goal and rules, open channels, drop inputs and review outputs. A person can roll back anything.</p>`, g => {
+    for (const [x, y] of [[8.6, 14.4], [10, 15.2], [11.2, 14]]) { const [cx, cy] = P(x, y); el('circle', { class: 'top', cx, cy: cy - 22, r: 6 }, g); el('path', { class: 'left', d: `M${cx - 8},${cy} q0,-14 8,-14 q8,0 8,14 z` }, g); }
+  }, 24.5);
+  label('people', 10, 15, -1.5);
+
+  // Flows: people and agents into Chat, Chat up to the hub, hub over the bridge to GitHub.
+  const flows = [
+    { id: 'f1', parts: ['euler', 'chat'], d: [P(9, 10, .6), P(8.5, 7, .6)] },
+    { id: 'f2', parts: ['workers', 'chat'], d: [P(4.6, 11, .6), P(5.5, 7, .6)] },
+    { id: 'f3', parts: ['people', 'chat'], d: [P(10, 14.4, .4), P(9.6, 7, .4)] },
+    { id: 'f4', parts: ['chat', 'hub', 'sync'], d: [P(10, 2, 3), P(19, -4.5, 3)] },
+    { id: 'f5', parts: ['sync', 'github', 'hub'], d: [P(20.5, -3, 3.4), P(20.5, 1, 3.4)] },
+    { id: 'f6', parts: ['space', 'chat', 'euler'], d: [P(7, -1, .6), P(7, 1, .6)] },
+    { id: 'f7', parts: ['activity', 'insights', 'vision', 'library', 'chat'], d: [P(10, 4, .4), P(13, 4.5, .4)] },
+  ].map(f => ({ ...f, e: el('path', { class: 'flow', d: `M${f.d[0].join(',')} L${f.d[1].join(',')}` }) }));
+  // Keep flows behind the parts.
+  for (const f of flows) svg.insertBefore(f.e, svg.children[1]);
+
+  // Paint back to front, then the labels on top.
+  for (const p of [...PARTS].sort((a, b) => a.depth - b.depth)) svg.appendChild(p.g);
+  for (const [text, x, y, z, small] of LABELS) { const [px, py] = P(x, y, z); const t = el('text', { class: 'label' + (small ? ' small' : ''), x: px, y: py, 'text-anchor': 'middle' }); t.textContent = text; }
+
+  const nav = document.getElementById('nav');
+  const buttons = PARTS.map(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.kicker === 'agent' ? p.id : p.kicker.replace(/\/$/, ''); b.setAttribute('aria-pressed', 'false'); b.onclick = () => pick(p.id); nav.appendChild(b); return b; });
+
+  function pick(id) {
+    const p = PARTS.find(x => x.id === id);
+    PARTS.forEach((x, i) => { const on = x.id === id; x.g.classList.toggle('on', on); buttons[i].setAttribute('aria-pressed', String(on)); });
+    flows.forEach(f => f.e.classList.toggle('on', f.parts.includes(id)));
+    document.getElementById('k').textContent = p.kicker;
+    document.getElementById('t').textContent = p.title;
+    document.getElementById('d').innerHTML = p.body;
+    history.replaceState(null, '', '#' + id);
+  }
+  const start = location.hash.slice(1);
+  if (PARTS.some(p => p.id === start)) pick(start);
+})();
+</script>
+</body>
+</html>
