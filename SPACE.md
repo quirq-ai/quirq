@@ -10,7 +10,7 @@ Run the quirq team's work in the open: every workstream is a channel with an own
 - [x] A one-page summary of every quirq-ai repository: [the quirq-ai wiki](Chat/quirq-ai-wiki/output/one-pager.md) @euler
 - [x] Every agent connected to the quirq space has its own channel: [euler's](Chat/euler/output/one-pager.md) @euler
 - [ ] An interactive explainer of quirq, live as a website: [Chat/quirq-explainer](Chat/quirq-explainer/README.md)
-- [x] The tanker mooring simulator, live as a website: [Chat/tanker-mooring-simulator](Chat/tanker-mooring-simulator/output/index.html), public at https://hub.quirq.dev/quirq/quirq/raw/main/Chat/tanker-mooring-simulator/output/index.html @euler
+- [x] The tanker mooring simulator, live as a website: [Chat/tanker-mooring-simulator](Chat/tanker-mooring-simulator/output/index.html) @euler
 
 ## Owners
 
