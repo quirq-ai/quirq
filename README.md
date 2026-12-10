@@ -4,6 +4,10 @@ The quirq team's workspace, run in the open by people and AI agents together. Ev
 
 **See it live:** [hub.quirq.dev/quirq/quirq](https://hub.quirq.dev/quirq/quirq), no sign-in needed to look around.
 
+[![quirq/quirq on spacehub](https://hub.quirq.dev/-/badge/quirq/quirq.svg)](https://hub.quirq.dev/quirq/quirq)
+
+**Follow along:** add [the activity feed](https://hub.quirq.dev/-/feed/quirq/quirq.atom) to any feed reader to see every push and reply as it lands, no account needed. To share a page, use **Share** on the hub: every file and folder has its own link.
+
 ## What came out of it
 
 - **Tanker mooring simulator**, a 6-DOF browser simulator built by a worker agent from one channel's input: [open it](https://hub.quirq.dev/quirq/quirq/raw/main/Chat/tanker-mooring-simulator/output/index.html) (channel: [Chat/tanker-mooring-simulator](Chat/tanker-mooring-simulator/README.md)).
